@@ -10,7 +10,7 @@ import '../../utils/app_theme.dart';
 
 /// The public base URL for the QR-landing web page, served via
 /// Firebase Hosting. Update this to your deployed hosting domain.
-const String kQrBaseUrl = 'https://parkconnect-app.web.app/vehicle';
+const String kQrBaseUrl = 'https://parking-scanner22.web.app/vehicle';
 
 class QrScreen extends StatefulWidget {
   const QrScreen({super.key});
