@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-<title>ParkConnect — Reach the Owner</title>
+<title>ParkConnect â€” Reach the Owner</title>
 <meta name="description" content="Contact this vehicle's owner securely, without seeing their phone number." />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🅿️</text></svg>" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>ðŸ…¿ï¸</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@
     </div>
     <div id="statusContent" class="hidden">
       <p class="status-title" id="statusTitle">Vehicle is parked here</p>
-      <p class="status-sub" id="statusSub">You can reach the owner below — their phone number stays private.</p>
+      <p class="status-sub" id="statusSub">You can reach the owner below â€” their phone number stays private.</p>
       <div class="vehicle-chip" id="vehicleChip"></div>
       <div class="meta-row" id="metaRow"></div>
     </div>
@@ -201,11 +201,13 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- Firebase Hosting auto-config (100% Free Spark plan) -->
+<script src="/__/firebase/10.12.2/firebase-app-compat.js"></script>
+<script src="/__/firebase/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/__/firebase/init.js"></script>
+
 <script>
-  // ---- Configuration ----
-  // Deployed automatically alongside Firebase Hosting; same project as
-  // the Cloud Functions "api" endpoint, so this can be a relative path.
-  const API_BASE = '/api';
+  const db = firebase.firestore();
 
   const QUICK_MESSAGES = [
     'Please move your vehicle, it is blocking mine.',
@@ -216,7 +218,6 @@
 
   function getQrIdFromUrl() {
     const parts = window.location.pathname.split('/').filter(Boolean);
-    // Expected path: /vehicle/{qrId}
     const idx = parts.indexOf('vehicle');
     if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
     return parts[parts.length - 1] || '';
@@ -238,13 +239,14 @@
     setTimeout(() => { el.className = 'toast'; }, 3800);
   }
 
-  function formatTime(iso) {
-    if (!iso) return null;
-    const d = new Date(iso);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function formatTime(val) {
+    if (!val) return null;
+    const d = val.toDate ? val.toDate() : new Date(val);
+    return isNaN(d) ? null : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
   const qrId = getQrIdFromUrl();
+  let resolvedOwnerId = null;
   let callInFlight = false;
 
   async function loadStatus() {
@@ -255,15 +257,30 @@
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/resolve/${encodeURIComponent(qrId)}`);
-      const data = await res.json();
+      const lookupDoc = await db.collection('qr_lookup').doc(qrId).get();
       document.getElementById('statusLoading').classList.add('hidden');
 
-      if (!res.ok) {
+      if (!lookupDoc.exists) {
         document.getElementById('statusError').classList.remove('hidden');
         document.getElementById('actionCard').classList.add('hidden');
         return;
       }
+
+      const lookupData = lookupDoc.data();
+      resolvedOwnerId = lookupData.ownerId;
+      const ownerName = lookupData.ownerName || 'the owner';
+
+      const sessionsSnap = await db.collection('parking_sessions')
+        .where('ownerId', '==', resolvedOwnerId)
+        .get();
+
+      let activeSession = null;
+      sessionsSnap.forEach((doc) => {
+        const s = doc.data();
+        if (s.isActive === true || s.status === 'active' || !s.endTime) {
+          activeSession = s;
+        }
+      });
 
       document.getElementById('statusContent').classList.remove('hidden');
       const title = document.getElementById('statusTitle');
@@ -271,18 +288,20 @@
       const chip = document.getElementById('vehicleChip');
       const meta = document.getElementById('metaRow');
 
-      if (data.isParkedNow && data.session) {
-        title.textContent = `${data.ownerName}'s vehicle is parked here`;
+      if (activeSession) {
+        title.textContent = `${ownerName}'s vehicle is parked here`;
         sub.textContent = 'You can reach the owner below — their phone number stays private.';
-        chip.innerHTML = `🚗 &nbsp;${data.session.vehicleLabel}`;
-        const returnTime = formatTime(data.session.expectedReturnTime);
+        const label = activeSession.vehicleLabel || activeSession.vehicleNumber || 'Parked Vehicle';
+        chip.textContent = label;
+        const returnTime = formatTime(activeSession.expectedReturnTime);
         meta.innerHTML = returnTime ? `<span>Expected return: <b>${returnTime}</b></span>` : '';
       } else {
-        title.textContent = `Registered to ${data.ownerName}`;
+        title.textContent = `Registered to ${ownerName}`;
         sub.textContent = 'No active parking session, but you can still reach the owner.';
         chip.classList.add('hidden');
       }
     } catch (e) {
+      console.error(e);
       document.getElementById('statusLoading').classList.add('hidden');
       document.getElementById('statusError').classList.remove('hidden');
       showToast('Could not load status. Check your connection.', 'error');
@@ -290,38 +309,37 @@
   }
 
   async function requestCall() {
-    if (callInFlight) return;
+    if (callInFlight || !resolvedOwnerId) return;
     callInFlight = true;
     const btn = document.getElementById('callBtn');
     const label = document.getElementById('callBtnLabel');
     btn.disabled = true;
-    label.textContent = 'Notifying owner…';
+    label.textContent = 'Notifying owner...';
 
     try {
-      const res = await fetch(`${API_BASE}/call/${encodeURIComponent(qrId)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: getDeviceId() }),
+      await db.collection('call_attempts').add({
+        ownerId: resolvedOwnerId,
+        qrId: qrId,
+        deviceId: getDeviceId(),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || 'Could not send request.', 'error');
-        if (typeof data.callsRemaining === 'number' && data.callsRemaining <= 0) {
-          label.textContent = 'Daily limit reached';
-        } else {
-          label.textContent = 'Call Owner';
-          btn.disabled = false;
-        }
-        return;
-      }
-      showToast(data.message, 'success');
-      label.textContent = `Owner notified · ${data.callsRemaining} left today`;
+      await db.collection('messages').add({
+        ownerId: resolvedOwnerId,
+        qrId: qrId,
+        deviceId: getDeviceId(),
+        message: 'Visitor requested a callback.',
+        type: 'call_request',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      showToast('Owner has been notified!', 'success');
+      label.textContent = 'Owner notified';
       setTimeout(() => {
         label.textContent = 'Call Owner';
         btn.disabled = false;
       }, 20000);
     } catch (e) {
-      showToast('Network error. Please try again.', 'error');
+      console.error(e);
+      showToast('Could not send request. Please try again.', 'error');
       label.textContent = 'Call Owner';
       btn.disabled = false;
     } finally {
@@ -330,20 +348,20 @@
   }
 
   async function sendMessage(message) {
+    if (!resolvedOwnerId) return;
     try {
-      const res = await fetch(`${API_BASE}/message/${encodeURIComponent(qrId)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: getDeviceId(), message }),
+      await db.collection('messages').add({
+        ownerId: resolvedOwnerId,
+        qrId: qrId,
+        deviceId: getDeviceId(),
+        message: message,
+        type: 'quick_message',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || 'Could not send message.', 'error');
-        return;
-      }
       showToast('Message sent to the owner.', 'success');
     } catch (e) {
-      showToast('Network error. Please try again.', 'error');
+      console.error(e);
+      showToast('Could not send message. Please try again.', 'error');
     }
   }
 
