@@ -1,0 +1,22 @@
+{
+  "name": "parkconnect-functions",
+  "description": "Cloud Functions backing the ParkConnect public QR landing page",
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "scripts": {
+    "serve": "firebase emulators:start --only functions,firestore,hosting",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5",
+    "firebase-admin": "^12.1.1",
+    "firebase-functions": "^4.9.0"
+  },
+  "private": true
+}

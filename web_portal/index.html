@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>ParkConnect — Reach the Owner</title>
+<meta name="description" content="Contact this vehicle's owner securely, without seeing their phone number." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🅿️</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F1B2D;
+    --ink-soft:#5B6B82;
+    --blue:#1565C0;
+    --blue-deep:#0D47A1;
+    --teal:#00ACC1;
+    --amber:#F5A623;
+    --danger:#D64545;
+    --paper:#F4F7FB;
+    --card:#FFFFFF;
+    --line:#E4EAF2;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #E8F0FC 0%, var(--paper) 55%);
+    color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:28px 16px 60px;
+  }
+  .wrap{width:100%;max-width:460px;}
+  .brand{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    margin-bottom:22px; color:var(--blue-deep); font-weight:800; letter-spacing:.2px;
+  }
+  .brand svg{width:22px;height:22px;}
+  .brand span{font-size:15px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 22px;
+    box-shadow:0 1px 2px rgba(15,27,45,.04), 0 18px 40px -22px rgba(15,27,45,.25);
+    margin-bottom:16px;
+  }
+
+  /* Status card with pulsing radar signature */
+  .status-card{text-align:center;padding-top:32px;padding-bottom:28px;position:relative;overflow:hidden;}
+  .radar{
+    position:relative;width:88px;height:88px;margin:0 auto 18px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .radar .ring{
+    position:absolute;inset:0;border-radius:50%;
+    border:2px solid var(--blue);
+    opacity:0;
+    animation:pulse 2.6s cubic-bezier(.2,.6,.3,1) infinite;
+  }
+  .radar .ring:nth-child(2){animation-delay:.9s;}
+  .radar .ring:nth-child(3){animation-delay:1.8s;}
+  @keyframes pulse{
+    0%{transform:scale(.45);opacity:.55;}
+    100%{transform:scale(1.35);opacity:0;}
+  }
+  .radar .core{
+    position:relative;z-index:2;width:56px;height:56px;border-radius:50%;
+    background:linear-gradient(160deg,var(--blue),var(--blue-deep));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 20px -6px rgba(21,101,192,.55);
+  }
+  .radar .core svg{width:28px;height:28px;fill:#fff;}
+  @media (prefers-reduced-motion: reduce){
+    .radar .ring{animation:none;opacity:0;}
+  }
+
+  .status-title{font-size:19px;font-weight:800;margin:0 0 4px;}
+  .status-sub{color:var(--ink-soft);font-size:14px;margin:0;line-height:1.5;}
+  .vehicle-chip{
+    display:inline-flex;align-items:center;gap:8px;
+    margin-top:16px;padding:9px 14px;border-radius:999px;
+    background:#EEF3FC;color:var(--blue-deep);font-weight:600;font-size:13.5px;
+  }
+  .meta-row{
+    display:flex;justify-content:center;gap:18px;margin-top:14px;
+    font-size:12.5px;color:var(--ink-soft);
+  }
+  .meta-row b{color:var(--ink);font-weight:700;}
+
+  .section-label{
+    font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 4px 10px;
+  }
+
+  .call-btn{
+    width:100%;border:none;border-radius:14px;
+    background:linear-gradient(160deg,var(--blue),var(--blue-deep));
+    color:#fff;font-family:inherit;font-weight:700;font-size:16px;
+    padding:16px 18px;display:flex;align-items:center;justify-content:center;gap:10px;
+    cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;
+    box-shadow:0 10px 24px -10px rgba(13,71,161,.55);
+  }
+  .call-btn:active{transform:scale(.98);}
+  .call-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;}
+  .call-btn svg{width:19px;height:19px;fill:#fff;}
+  .call-hint{
+    text-align:center;font-size:12px;color:var(--ink-soft);margin:10px 4px 0;line-height:1.5;
+  }
+
+  .msg-grid{display:flex;flex-direction:column;gap:9px;}
+  .msg-btn{
+    text-align:left;width:100%;border:1px solid var(--line);background:#FBFCFE;
+    border-radius:12px;padding:12px 14px;font-family:inherit;font-size:13.5px;
+    color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .msg-btn:hover{border-color:var(--blue);background:#F3F8FF;}
+  .msg-btn svg{width:16px;height:16px;flex:none;fill:var(--ink-soft);}
+
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;
+    font-size:13.5px;max-width:88vw;text-align:center;opacity:0;pointer-events:none;
+    transition:all .25s ease; box-shadow:0 12px 30px -10px rgba(0,0,0,.4); z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.error{background:var(--danger);}
+  .toast.success{background:#1B5E20;}
+
+  .footer{
+    text-align:center;color:var(--ink-soft);font-size:11.5px;margin-top:22px;line-height:1.6;
+  }
+  .footer a{color:var(--blue);text-decoration:none;font-weight:600;}
+
+  .skeleton{background:linear-gradient(90deg,#EEF1F6 25%,#F7F9FC 37%,#EEF1F6 63%);
+    background-size:400% 100%;animation:shimmer 1.4s ease infinite;border-radius:8px;}
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 3H6v18h4v-6h3a6 6 0 0 0 0-12zm0 8h-3V7h3a2 2 0 0 1 0 4z"/></svg>
+    <span>ParkConnect</span>
+  </div>
+
+  <!-- STATUS CARD -->
+  <div class="card status-card" id="statusCard">
+    <div class="radar">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="core">
+        <svg viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.08-5.99zM6.5 16A1.5 1.5 0 1 1 6.5 13a1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+      </div>
+    </div>
+    <div id="statusLoading">
+      <div class="skeleton" style="height:18px;width:60%;margin:0 auto 8px;"></div>
+      <div class="skeleton" style="height:13px;width:80%;margin:0 auto;"></div>
+    </div>
+    <div id="statusContent" class="hidden">
+      <p class="status-title" id="statusTitle">Vehicle is parked here</p>
+      <p class="status-sub" id="statusSub">You can reach the owner below — their phone number stays private.</p>
+      <div class="vehicle-chip" id="vehicleChip"></div>
+      <div class="meta-row" id="metaRow"></div>
+    </div>
+    <div id="statusError" class="hidden">
+      <p class="status-title">Code not recognized</p>
+      <p class="status-sub">This QR code isn't linked to an active ParkConnect account.</p>
+    </div>
+  </div>
+
+  <!-- ACTION CARD -->
+  <div class="card" id="actionCard">
+    <p class="section-label">Reach the owner</p>
+    <button class="call-btn" id="callBtn">
+      <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24 11.36 11.36 0 0 0 3.57.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.36 11.36 0 0 0 .57 3.57 1 1 0 0 1-.25 1.02z"/></svg>
+      <span id="callBtnLabel">Call Owner</span>
+    </button>
+    <p class="call-hint" id="callHint">The owner will be notified instantly and can call you back. Up to 3 requests per day.</p>
+  </div>
+
+  <!-- QUICK MESSAGES -->
+  <div class="card">
+    <p class="section-label">Or send a quick message</p>
+    <div class="msg-grid" id="msgGrid"></div>
+  </div>
+
+  <p class="footer">
+    Your identity is never shared with the owner unless you choose to speak with them.<br/>
+    Powered by <a href="https://parkconnect-app.web.app" target="_blank" rel="noopener">ParkConnect</a>
+  </p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---- Configuration ----
+  // Deployed automatically alongside Firebase Hosting; same project as
+  // the Cloud Functions "api" endpoint, so this can be a relative path.
+  const API_BASE = '/api';
+
+  const QUICK_MESSAGES = [
+    'Please move your vehicle, it is blocking mine.',
+    'You left your lights on.',
+    'Your vehicle alarm is going off.',
+    'Please contact me when you get a chance.',
+  ];
+
+  function getQrIdFromUrl() {
+    const parts = window.location.pathname.split('/').filter(Boolean);
+    // Expected path: /vehicle/{qrId}
+    const idx = parts.indexOf('vehicle');
+    if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+    return parts[parts.length - 1] || '';
+  }
+
+  function getDeviceId() {
+    let id = localStorage.getItem('pc_device_id');
+    if (!id) {
+      id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('pc_device_id', id);
+    }
+    return id;
+  }
+
+  function showToast(message, type) {
+    const el = document.getElementById('toast');
+    el.textContent = message;
+    el.className = 'toast show' + (type ? ' ' + type : '');
+    setTimeout(() => { el.className = 'toast'; }, 3800);
+  }
+
+  function formatTime(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  const qrId = getQrIdFromUrl();
+  let callInFlight = false;
+
+  async function loadStatus() {
+    if (!qrId) {
+      document.getElementById('statusLoading').classList.add('hidden');
+      document.getElementById('statusError').classList.remove('hidden');
+      document.getElementById('actionCard').classList.add('hidden');
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/resolve/${encodeURIComponent(qrId)}`);
+      const data = await res.json();
+      document.getElementById('statusLoading').classList.add('hidden');
+
+      if (!res.ok) {
+        document.getElementById('statusError').classList.remove('hidden');
+        document.getElementById('actionCard').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('statusContent').classList.remove('hidden');
+      const title = document.getElementById('statusTitle');
+      const sub = document.getElementById('statusSub');
+      const chip = document.getElementById('vehicleChip');
+      const meta = document.getElementById('metaRow');
+
+      if (data.isParkedNow && data.session) {
+        title.textContent = `${data.ownerName}'s vehicle is parked here`;
+        sub.textContent = 'You can reach the owner below — their phone number stays private.';
+        chip.innerHTML = `🚗 &nbsp;${data.session.vehicleLabel}`;
+        const returnTime = formatTime(data.session.expectedReturnTime);
+        meta.innerHTML = returnTime ? `<span>Expected return: <b>${returnTime}</b></span>` : '';
+      } else {
+        title.textContent = `Registered to ${data.ownerName}`;
+        sub.textContent = 'No active parking session, but you can still reach the owner.';
+        chip.classList.add('hidden');
+      }
+    } catch (e) {
+      document.getElementById('statusLoading').classList.add('hidden');
+      document.getElementById('statusError').classList.remove('hidden');
+      showToast('Could not load status. Check your connection.', 'error');
+    }
+  }
+
+  async function requestCall() {
+    if (callInFlight) return;
+    callInFlight = true;
+    const btn = document.getElementById('callBtn');
+    const label = document.getElementById('callBtnLabel');
+    btn.disabled = true;
+    label.textContent = 'Notifying owner…';
+
+    try {
+      const res = await fetch(`${API_BASE}/call/${encodeURIComponent(qrId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: getDeviceId() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not send request.', 'error');
+        if (typeof data.callsRemaining === 'number' && data.callsRemaining <= 0) {
+          label.textContent = 'Daily limit reached';
+        } else {
+          label.textContent = 'Call Owner';
+          btn.disabled = false;
+        }
+        return;
+      }
+      showToast(data.message, 'success');
+      label.textContent = `Owner notified · ${data.callsRemaining} left today`;
+      setTimeout(() => {
+        label.textContent = 'Call Owner';
+        btn.disabled = false;
+      }, 20000);
+    } catch (e) {
+      showToast('Network error. Please try again.', 'error');
+      label.textContent = 'Call Owner';
+      btn.disabled = false;
+    } finally {
+      callInFlight = false;
+    }
+  }
+
+  async function sendMessage(message) {
+    try {
+      const res = await fetch(`${API_BASE}/message/${encodeURIComponent(qrId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: getDeviceId(), message }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not send message.', 'error');
+        return;
+      }
+      showToast('Message sent to the owner.', 'success');
+    } catch (e) {
+      showToast('Network error. Please try again.', 'error');
+    }
+  }
+
+  function renderQuickMessages() {
+    const grid = document.getElementById('msgGrid');
+    grid.innerHTML = '';
+    QUICK_MESSAGES.forEach((msg) => {
+      const b = document.createElement('button');
+      b.className = 'msg-btn';
+      b.innerHTML = `<span>${msg}</span><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>`;
+      b.onclick = () => sendMessage(msg);
+      grid.appendChild(b);
+    });
+  }
+
+  document.getElementById('callBtn').addEventListener('click', requestCall);
+  renderQuickMessages();
+  loadStatus();
+</script>
+</body>
+</html>

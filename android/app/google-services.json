@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "412612515793",
+    "project_id": "parking-scanner22",
+    "storage_bucket": "parking-scanner22.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:412612515793:android:0f639f266ecf3e2456f2f0",
+        "android_client_info": {
+          "package_name": "com.parkconnect.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfIeFyAIhvOx4STVsbrKmn9dhUWDLdEuA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:412612515793:android:f6b9b6bfd0e1d7ab56f2f0",
+        "android_client_info": {
+          "package_name": "com.parkconnect.parkconnect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfIeFyAIhvOx4STVsbrKmn9dhUWDLdEuA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

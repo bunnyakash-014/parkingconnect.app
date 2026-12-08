@@ -1,0 +1,79 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---------------- users ----------------
+    // A user's own document contains their phone number, email, etc.
+    // It is readable ONLY by that user -- never by a visitor scanning a
+    // QR code. Visitors are served data exclusively through the
+    // `resolveQr` Cloud Function, which strips out the phone number and
+    // returns only a display-safe payload.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid)
+                    && request.resource.data.uid == resource.data.uid
+                    && request.resource.data.qrId == resource.data.qrId;
+      allow delete: if false;
+    }
+
+    // ---------------- qr_lookup ----------------
+    // Maps a public qrId -> ownerId. Contains no personal data, so it is
+    // safe to read, but only Cloud Functions (admin SDK, bypasses rules)
+    // and the owning user may write it.
+    match /qr_lookup/{qrId} {
+      allow read: if false; // Only accessed server-side by Cloud Functions.
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // ---------------- vehicles ----------------
+    match /vehicles/{vehicleId} {
+      allow read: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // ---------------- parking_sessions ----------------
+    // Owners can read/write their own sessions. Visitors never query this
+    // collection directly -- they only get a status flag via the Cloud
+    // Function, never the raw session documents.
+    match /parking_sessions/{sessionId} {
+      allow read: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // ---------------- call_attempts ----------------
+    // Tracks per-device call attempts (max 3 / 24h) against a given
+    // owner. Written only by the Cloud Function using the Admin SDK, so
+    // client rules simply deny all direct access.
+    match /call_attempts/{docId} {
+      allow read, write: if false;
+    }
+
+    // ---------------- messages ----------------
+    // Quick predefined messages sent from the public page to the owner.
+    // Written only by the Cloud Function (Admin SDK); owners can read
+    // their own inbox for reference/history.
+    match /messages/{messageId} {
+      allow read: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
